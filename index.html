@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アプリ集の直接編集ツール（トークン版）</title>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--sub:#59636e;--bd:#d0d7de;--card:#f6f8fa;--ac:#0969da;--warn:#fff8c5;--ok:#1a7f37;--danger:#cf222e;--dbg:#ffebe9}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--sub:#9198a1;--bd:#30363d;--card:#161b22;--ac:#4493f8;--warn:#3d2e00;--ok:#3fb950;--danger:#ff7b72;--dbg:#3a1618}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.75;font-size:16px}
+main{max-width:680px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.4rem;line-height:1.4;margin:.2em 0 .6em}
+h2{font-size:1.15rem;margin:2em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--bd)}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:12px 0}
+.warn{background:var(--warn)}
+.danger{background:var(--dbg);border-color:var(--danger)}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font-size:1rem}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center;flex-wrap:wrap}
+.item{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:10px 0;background:var(--bg)}
+.item input{margin:3px 0}
+.item .row{margin:4px 0 0}
+button{font-size:.95rem;padding:9px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.dng{background:var(--danger);color:#fff;border-color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+ol{padding-left:1.4em}
+ul{padding-left:1.3em}
+li{margin:.7em 0}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--card);border:1px solid var(--bd);border-radius:4px;padding:1px 5px;word-break:break-all}
+textarea{display:block;width:100%;padding:12px;margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;white-space:pre;overflow:auto;resize:vertical}
+.small{font-size:.88rem;color:var(--sub)}
+.en{font-weight:700}
+a{color:var(--ac);word-break:break-all}
+.hl{background:var(--warn);padding:0 3px;border-radius:3px}
+.ok{color:var(--ok);font-weight:600}
+.err{color:var(--danger);font-weight:600}
+#note{color:var(--danger);font-size:.85rem;min-height:1.2em}
+details{margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>アプリ集の直接編集ツール<br>（トークン版）</h1>
+<p class="small">リンク集ページ（<span class="mono">ユーザー名.github.io</span> の <code>index.html</code>）を、コピペなしで、このページから直接読み込んで、直接更新します。</p>
+
+<div class="box danger">
+  <b>⚠ トークンは、あなたのGitHubの鍵です。</b><br>
+  このツールの中身を信用できるときだけ入力してください（自分のGitHubに置いた、このファイルそのものが安全です）。他の人が作ったページには、入力しないでください。トークンは、このページの中だけで使い、<b>保存しません</b>。ページを閉じる／再読み込みすると消えます。
+</div>
+
+<h2>① トークンを発行する（最初の1回）</h2>
+<p>リンク集のリポジトリだけを、書き換えられる鍵を作ります。万一漏れても、被害がこの1つのリポジトリに限られます。</p>
+<ol>
+  <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">https://github.com/settings/personal-access-tokens/new</a> を開く<br>
+    <span class="small">（開けないときは、右上のユーザーアイコン → <span class="en">Settings</span> → <span class="en">Developer settings</span> → <span class="en">Personal access tokens</span> → <span class="en">Fine-grained tokens</span> → <span class="en">Generate new token</span>。<span class="en">Developer settings</span> は、メニューの一番下のほうにあります）</span></li>
+  <li><span class="en">Token name</span>（名前）に、わかる名前を入れる（例：<code>link-editor</code>）</li>
+  <li><span class="en">Expiration</span>（有効期限）を選ぶ。<b>30日</b>くらいが無難です</li>
+  <li><span class="en">Resource owner</span> は、自分のアカウントのままにする</li>
+  <li><span class="en">Repository access</span> は、<span class="en">Only select repositories</span> を選ぶ</li>
+  <li>出てきた <span class="en">Select repositories</span> で、<code data-v="ghio"></code> だけを選ぶ</li>
+  <li><span class="en">Permissions</span> の <span class="en">Repository permissions</span> を開いて、<span class="en">Contents</span> を探し、<span class="en">Read and write</span> にする</li>
+  <li>一番下の <span class="en">Generate token</span> を押す</li>
+  <li>表示された <code>github_pat_...</code> で始まる文字列を、コピーする<br><span class="small">この画面を閉じると、二度と見られません。コピーしたら、すぐ下の② に貼り付けてください。</span></li>
+</ol>
+<div class="box warn small">
+  作り直すとき、有効期限が切れたとき、不要になったときは、<span class="en">Developer settings</span> の <span class="en">Fine-grained tokens</span> から削除（<span class="en">Delete</span>）できます。
+</div>
+
+<h2>② 読み込む</h2>
+<div class="box">
+  <label class="f" for="user">GitHubのユーザー名</label>
+  <input type="text" id="user" value="aki-zark" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <div id="note"></div>
+  <label class="f" for="token">トークン（<code>github_pat_...</code>）</label>
+  <input type="password" id="token" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="ここに貼り付け">
+  <div class="row"><button type="button" class="primary" id="load">リンク集を読み込む</button></div>
+  <div id="status" class="small"></div>
+  <p class="small" style="margin:6px 0 0">読み込み先：<span class="mono" data-v="target"></span></p>
+  <div id="forceBox" hidden>
+    <p class="small">このツールで作った <code>index.html</code> ではないようです。上書きすると、元の内容は消えます。</p>
+    <button type="button" id="force">それでも新しいリンク集として作り直す</button>
+  </div>
+</div>
+
+<section id="editor" hidden>
+<h2>③ 編集する</h2>
+<div class="box">
+  <label class="f" for="ptitle">ページの見出し</label>
+  <input type="text" id="ptitle" autocomplete="off">
+  <label class="f">アプリ（リポジトリ名 と 表示したい名前）</label>
+  <div id="apps"></div>
+  <button type="button" id="add">＋ アプリを追加</button>
+  <p class="small" style="margin:8px 0 0">「削除」は、リンク集から外すだけです。GitHub上のリポジトリは消えません。</p>
+</div>
+<details>
+  <summary>保存されるコードを見る</summary>
+  <textarea id="code" readonly wrap="off" rows="12" spellcheck="false" aria-label="コード"></textarea>
+</details>
+
+<h2>④ GitHubに保存する</h2>
+<div class="box">
+  <p style="margin:0 0 8px">編集した内容で、<code data-v="ghio"></code> の <code>index.html</code> を更新します。</p>
+  <div class="row">
+    <button type="button" class="primary" id="save">GitHubに保存する</button>
+    <button type="button" id="cancelSave" hidden>やめる</button>
+  </div>
+  <div id="saveStatus" class="small"></div>
+  <p class="small" style="margin:8px 0 0">保存後、1〜2分で <a data-href="root" target="_blank" rel="noopener"><span data-v="root"></span></a> に反映されます。古いままなら、再読み込みしてください。</p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var tok = "", sha = null, apps = [], titleTouched = false, saveArmed = false, armTimer = null;
+
+  function safe(s){return String(s).trim().replace(/[^A-Za-z0-9._-]/g,"")}
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+  function clean(s){return String(s).trim().replace(/^\/+|\/+$/g,"")}
+  function user(){return safe($("user").value) || "ユーザー名"}
+  function ghio(){return user()+".github.io"}
+  function hrefOf(repo){var r=String(repo).trim(); return /^https?:\/\//i.test(r) ? r : "/"+clean(r)+"/"}
+  function setStatus(id,msg,cls){var s=$(id); s.textContent=msg; s.className=cls||"small";}
+
+  function fromB64(b){
+    var bin=atob(b.replace(/\s/g,"")), arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(arr);
+  }
+  function toB64(s){
+    var arr=new TextEncoder().encode(s), bin="", CH=8192;
+    for(var i=0;i<arr.length;i+=CH) bin+=String.fromCharCode.apply(null,arr.subarray(i,i+CH));
+    return btoa(bin);
+  }
+  function api(path,opts){
+    opts=opts||{};
+    opts.headers=Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+tok},opts.headers||{});
+    return fetch("https://api.github.com"+path,opts);
+  }
+  function filePath(){return "/repos/"+user()+"/"+ghio()+"/contents/index.html"}
+
+  function renderApps(){
+    var box=$("apps"); box.innerHTML="";
+    apps.forEach(function(a,i){
+      var d=document.createElement("div"); d.className="item";
+      var i1=document.createElement("input"); i1.type="text"; i1.value=a.repo; i1.placeholder="リポジトリ名"; i1.setAttribute("aria-label","リポジトリ名"); i1.autocapitalize="off"; i1.spellcheck=false;
+      var i2=document.createElement("input"); i2.type="text"; i2.value=a.name; i2.placeholder="表示名"; i2.setAttribute("aria-label","表示名");
+      var r=document.createElement("div"); r.className="row";
+      function mk(t,fn,dis){var b=document.createElement("button"); b.type="button"; b.textContent=t; b.disabled=!!dis; b.addEventListener("click",fn); return b;}
+      i1.addEventListener("input",function(){var same=(a.name===a.repo); a.repo=i1.value; if(same){a.name=i1.value; i2.value=i1.value;} update();});
+      i2.addEventListener("input",function(){a.name=i2.value; update();});
+      r.appendChild(mk("▲ 上へ",function(){var t=apps[i];apps[i]=apps[i-1];apps[i-1]=t;renderApps();update();},i===0));
+      r.appendChild(mk("▼ 下へ",function(){var t=apps[i];apps[i]=apps[i+1];apps[i+1]=t;renderApps();update();},i===apps.length-1));
+      r.appendChild(mk("削除",function(){apps.splice(i,1);renderApps();update();}));
+      d.appendChild(i1); d.appendChild(i2); d.appendChild(r); box.appendChild(d);
+    });
+  }
+
+  function buildCode(){
+    var title=$("ptitle").value||(user()+" のアプリ集");
+    var items=apps.filter(function(a){return clean(a.repo)}).map(function(a){
+      var name=a.name.trim()||clean(a.repo);
+      return '    <li><a href="'+esc(hrefOf(a.repo))+'">'+esc(name)+'</a></li>';
+    });
+    var lines=[
+'<!DOCTYPE html>','<html lang="ja">','<head>',
+'  <meta charset="UTF-8">',
+'  <meta name="viewport" content="width=device-width, initial-scale=1">',
+'  <title>'+esc(title)+'</title>',
+'  <style>',
+'    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }',
+'    h1 { font-size: 1.5rem; }',
+'    ul { list-style: none; padding: 0; }',
+'    li { margin: 12px 0; }',
+'    a { display: block; padding: 14px 16px; border: 1px solid #ccc; border-radius: 8px;',
+'        text-decoration: none; color: #1a56db; }',
+'    a:hover { background: #f0f5ff; }',
+'  </style>',
+'</head>','<body>',
+'  <h1>'+esc(title)+'</h1>',
+'  <ul>'
+    ].concat(items,[
+'    <!-- アプリが増えたらここに1行ずつ追加 -->',
+'    <!-- <li><a href="/アプリのリポジトリ名/">表示したい名前</a></li> -->',
+'  </ul>','</body>','</html>']);
+    return lines.join("\n")+"\n";
+  }
+
+  function update(){
+    var u=user();
+    $("note").textContent=($("user").value.trim()!==safe($("user").value))?"使えない文字（日本語・スペースなど）は取り除いて表示しています。":"";
+    if(!titleTouched) $("ptitle").value=u+" のアプリ集";
+    var v={ghio:ghio(), root:"https://"+ghio()+"/", target:"https://github.com/"+u+"/"+ghio()+"（index.html）"};
+    document.querySelectorAll("[data-v]").forEach(function(el){el.textContent=v[el.getAttribute("data-v")]});
+    document.querySelectorAll("[data-href]").forEach(function(el){el.href=v.root});
+    $("code").value=buildCode();
+    disarm();
+  }
+
+  function parseSource(text){
+    var doc=new DOMParser().parseFromString(text,"text/html");
+    var links=doc.querySelectorAll("ul li a");
+    if(!links.length) return null;
+    var list=[];
+    links.forEach(function(a){
+      var href=(a.getAttribute("href")||"").trim();
+      list.push({repo:/^https?:\/\//i.test(href)?href:clean(href), name:(a.textContent||"").trim()});
+    });
+    var h1=doc.querySelector("h1");
+    var t=(h1&&h1.textContent.trim())||(doc.title||"").trim();
+    return {list:list,title:t};
+  }
+  function showEditor(list,title){
+    apps=list;
+    if(title){ $("ptitle").value=title; titleTouched=true; }
+    $("editor").hidden=false;
+    renderApps(); update();
+  }
+  function explain(status){
+    if(status===401) return "トークンが正しくない、または期限切れです（401）。①で作り直してください。";
+    if(status===403) return "権限が足りないか、利用が制限されています（403）。トークンの Contents が Read and write か確認してください。";
+    if(status===404) return "見つかりませんでした（404）。ユーザー名、リポジトリ名（"+ghio()+"）、トークンの対象リポジトリを確認してください。";
+    if(status===409||status===422) return "保存できませんでした（"+status+"）。他の場所で更新された可能性があります。もう一度②で読み込み直してください。";
+    return "エラーが起きました（"+status+"）。";
+  }
+
+  async function loadRemote(){
+    var t=$("token").value.trim();
+    if(t) tok=t;
+    if(!tok){ setStatus("status","トークンを貼り付けてください。","err"); return; }
+    if(user()==="ユーザー名"){ setStatus("status","ユーザー名を入れてください。","err"); return; }
+    $("forceBox").hidden=true;
+    setStatus("status","読み込み中...");
+    try{
+      var r=await api(filePath());
+      if(r.status===200){
+        var j=await r.json();
+        if(Array.isArray(j)||!j.content) throw new Error("notfile");
+        sha=j.sha;
+        $("token").value="";
+        var p=parseSource(fromB64(j.content));
+        if(!p){
+          $("editor").hidden=true; $("forceBox").hidden=false;
+          setStatus("status","読み込めましたが、リンクが見つかりませんでした。","err"); return;
+        }
+        showEditor(p.list,p.title);
+        setStatus("status",p.list.length+"件のリンクを読み込みました ✓（トークンはこのページの中だけに保持）","ok");
+      } else {
+        setStatus("status",explain(r.status),"err");
+      }
+    }catch(e){
+      setStatus("status","通信できませんでした。電波やブラウザの設定を確認して、もう一度試してください。","err");
+    }
+  }
+
+  function disarm(){
+    saveArmed=false; clearTimeout(armTimer);
+    var b=$("save"); b.textContent="GitHubに保存する"; b.className="primary"; $("cancelSave").hidden=true;
+  }
+  async function doSave(){
+    var b=$("save"); b.disabled=true;
+    setStatus("saveStatus","保存中...");
+    try{
+      var body={message:"リンク集を更新（直接編集ツール）", content:toB64(buildCode())};
+      if(sha) body.sha=sha;
+      var r=await api(filePath(),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(r.ok){
+        var j=await r.json();
+        if(j&&j.content&&j.content.sha) sha=j.content.sha;
+        setStatus("saveStatus","保存しました ✓ 1〜2分で公開ページに反映されます。","ok");
+      } else {
+        setStatus("saveStatus",explain(r.status),"err");
+      }
+    }catch(e){
+      setStatus("saveStatus","通信できませんでした。もう一度試してください。","err");
+    }
+    b.disabled=false; disarm();
+  }
+  $("save").addEventListener("click",function(){
+    if(!saveArmed){
+      saveArmed=true;
+      this.textContent="もう一度押すと保存します"; this.className="dng"; $("cancelSave").hidden=false;
+      setStatus("saveStatus","");
+      armTimer=setTimeout(disarm,8000);
+    } else { doSave(); }
+  });
+  $("cancelSave").addEventListener("click",disarm);
+
+  $("load").addEventListener("click",loadRemote);
+  $("force").addEventListener("click",function(){ $("forceBox").hidden=true; showEditor([],""); setStatus("status","新しいリンク集として編集を始めます（保存すると上書きされます）。","small"); });
+  $("add").addEventListener("click",function(){apps.push({repo:"",name:""}); renderApps(); update();});
+  $("user").addEventListener("input",function(){ if(tok){ tok=""; sha=null; $("editor").hidden=true; setStatus("status","ユーザー名が変わったので、トークンの入力から、やり直してください。","small"); } update(); });
+  $("ptitle").addEventListener("input",function(){titleTouched=true; update();});
+
+  update();
+})();
+</script>
+</body>
+</html>
